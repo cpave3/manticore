@@ -267,7 +267,7 @@ function safeJsonParse(value: string): unknown {
 }
 
 function usageToOpenAI(usage: {
-  inputTokens: { total: number | undefined };
+  inputTokens: { total: number | undefined; cacheRead: number | undefined };
   outputTokens: { total: number | undefined };
 }) {
   const prompt = usage.inputTokens.total ?? 0;
@@ -276,6 +276,10 @@ function usageToOpenAI(usage: {
     prompt_tokens: prompt,
     completion_tokens: completion,
     total_tokens: prompt + completion,
+    // Absent when Codex did not say: unknown is not zero.
+    ...(usage.inputTokens.cacheRead === undefined
+      ? {}
+      : { prompt_tokens_details: { cached_tokens: usage.inputTokens.cacheRead } }),
   };
 }
 
