@@ -334,7 +334,38 @@ The container:
 - binds to `0.0.0.0:3456`,
 - runs migrations automatically on startup.
 
-### Build, tag, and push a new image version
+### Release a new image version
+
+Releases are normally made by the `release` GitHub Actions workflow. Run it from `main`, either from the command line:
+
+```bash
+gh workflow run release -f bump=patch   # or minor, or major
+```
+
+or from the repository's **Actions** tab: select **release**, then **Run workflow**, and choose the bump.
+
+The workflow:
+
+1. Takes the newest `vX.Y.Z` Git tag and bumps it (`v0.2.2` with `patch` gives `0.2.3`). It stops if the new tag already exists, or if the image tag is already on Docker Hub.
+2. Runs `pnpm install --frozen-lockfile`, `pnpm build` (type-check and dashboard build), and `pnpm test`.
+3. Builds the image for `linux/amd64`, pushes it as `cpave3/manticore:<version>` and `cpave3/manticore:latest`, and checks the published manifest.
+4. Only after the push succeeds, tags the built commit `v<version>` and creates a GitHub release with the commits since the previous tag and the image reference.
+
+It does not change `package.json`. Only one release runs at a time.
+
+Before the first run:
+
+- Add the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (**Settings → Secrets and variables → Actions**). The token is a Docker Hub [access token](https://docs.docker.com/security/for-developers/access-tokens/) with **Read & Write** permission for `cpave3/manticore`.
+- Tag the commit that the current `0.2.2` image was built from as `v0.2.2`, so that the workflow has a version to bump. Without a `vX.Y.Z` tag the workflow stops with an error:
+
+  ```bash
+  git tag v0.2.2 <commit>
+  git push origin v0.2.2
+  ```
+
+### Build, tag, and push a new image version by hand
+
+Use these commands only when the workflow cannot run. They do not create a Git tag or a GitHub release; if you publish a version by hand, tag its commit `v<version>` so that the next workflow run bumps from it.
 
 Run these commands from the Manticore repository on your build machine. You need Docker with Buildx and permission to push to the Docker Hub repository. The checked-in Unraid template uses `cpave3/manticore`; change the image name if you publish under another account.
 
